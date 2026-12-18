@@ -1,0 +1,4 @@
+滨江新城 b081d1a2870a89bede378af18a198a139a2f8677437cdcef8d1032d5c424eb52 3609 buildings, 961 reachable nodes, 1465 clear samples
+山城 25517a52650e0ab53c77d9ad44c35c44c46e0530ef0778da55b89e673f3874e8 3633 buildings, 1089 reachable nodes, 1491 clear samples
+平原网格 c7e2dddf1ae95e77e1ee0256e79e988ea8f6aa31e5e9c00685d494c635bdf473 5139 buildings, 1089 reachable nodes, 2100 clear samples
+老城肌理 2b73d067d38a880c9e099f5790875755c9abfd39b1efcfe9d21ae4eba2500d72 3877 buildings, 1225 reachable nodes, 1525 clear samples

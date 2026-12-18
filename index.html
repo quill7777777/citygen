@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+    />
+    <meta name="theme-color" content="#101820" />
+    <title>城境 · CITYGEN</title>
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="city" aria-label="三维城市，拖动旋转，滚轮或双指缩放"></canvas>
+    <aside id="panel" class="glass">
+      <header>
+        <img src="./mark.svg" width="34" alt="" /><strong>城境</strong
+        ><b>CITYGEN</b
+        ><button
+          id="fold"
+          title="展开或收起面板"
+          data-i="panel-left-close"
+        ></button>
+      </header>
+      <div id="editor">
+        <form id="generator">
+          <label for="seed">城市种子</label>
+          <div class="seedrow">
+            <div class="field">
+              <i data-i="hash"></i
+              ><input
+                maxlength="60"
+                id="seed"
+                spellcheck="false"
+                required
+                aria-label="城市种子"
+              /><button title="按种子生成" data-i="corner-down-left"></button>
+            </div>
+            <button type="button" id="random" data-i="dices">随机一座</button>
+          </div>
+        </form>
+        <h2>城市预设</h2>
+        <div id="presets"></div>
+        <div class="sub">
+          <h2>生成参数</h2>
+          <button id="reset" title="恢复当前预设参数" data-i="rotate-ccw">
+            重置
+          </button>
+        </div>
+        <div id="sliders"></div>
+      </div>
+    </aside>
+    <section id="stats" class="glass">
+      <div data-i="building-2">
+        <span><small>建筑数量</small><strong id="count"></strong></span>
+      </div>
+      <div data-i="route">
+        <span
+          ><small>道路总长</small><strong id="km"></strong><em> km</em></span
+        >
+      </div>
+      <div data-i="users">
+        <span
+          ><small>人口估算</small><strong id="pop"></strong><em> 万</em></span
+        >
+      </div>
+      <div data-i="activity">
+        <span><small>FPS</small><strong id="fps">–</strong></span>
+      </div>
+    </section>
+    <nav id="actions">
+      <button class="glass" id="share" data-i="share-2" title="复制分享链接">
+        <span>分享</span>
+      </button>
+      <button
+        class="glass"
+        id="photo"
+        data-i="camera"
+        title="保存 PNG 截图"
+      ></button
+      ><button class="glass" id="full" data-i="maximize" title="全屏"></button>
+    </nav>
+    <div id="tips"></div>
+    <nav id="dock" class="glass">
+      <div id="modes">
+        <button data-i="orbit" title="轨道俯瞰">环绕</button
+        ><button data-i="navigation" title="自由飞行">飞行</button
+        ><button data-i="clapperboard" title="电影镜头巡游">巡游</button>
+      </div>
+      <label id="clock"
+        ><i data-i="sunset" id="sun"></i><output id="hour"></output
+        ><input
+          id="time"
+          type="range"
+          min="0"
+          max="23.95"
+          step=".05"
+          aria-label="时间"
+      /></label>
+      <button data-i="cloud-fog" id="mist" title="切换浓雾"></button>
+    </nav>
+    <section id="tools">
+      <button id="north" class="glass" title="朝北">
+        <span>N</span
+        ><svg viewBox="-18 -18 36 36">
+          <path d="M0-16 7 4 0 1 -7 4Z" fill="#75f4ce" />
+          <path d="M0 16 7 4 0 1 -7 4Z" fill="#c6d3d6" />
+        </svg>
+      </button>
+      <div class="glass">
+        <button id="plus" data-i="plus" title="放大或升高"></button
+        ><button id="minus" data-i="minus" title="缩小或降低"></button>
+      </div>
+      <button class="glass" id="home" data-i="scan" title="复位视角"></button>
+    </section>
+    <div id="pad">
+      <button data-key="w" data-i="chevron-up"></button
+      ><button data-key="a" data-i="chevron-left"></button
+      ><button data-key="s" data-i="chevron-down"></button
+      ><button data-key="d" data-i="chevron-right"></button>
+    </div>
+    <div id="toast" role="status"></div>
+    <dialog>
+      <form method="dialog">
+        复制城市链接<button data-i="x" title="关闭"></button>
+      </form>
+      <input id="link" readonly />
+    </dialog>
+    <script src="./city.js"></script>
+  </body>
+</html>
