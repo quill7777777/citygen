@@ -90,6 +90,13 @@ function render() {
   Array.from($("presets").children).forEach((el, i) =>
     el.classList.toggle("active", i === index),
   );
+  Array.from($("showcase").children).forEach((el, i) => {
+    const e = showcase[i];
+    el.classList.toggle(
+      "active",
+      e.p === index && e.seed === options.seed && e.time === options.time && !!e.fog === fog,
+    );
+  });
   $("mist").classList.toggle("active", fog);
   let c = generate({ ...options });
   view.fog = fog;
@@ -117,6 +124,27 @@ presets.forEach((p, i) => {
   btn.dataset.i = "check";
   btn.onclick = () => preset(i);
   $("presets").append(btn);
+});
+const showcase = [
+  { name: "夜航滨江", p: 0, seed: "MIST-0707", time: 21.5, fog: 1 },
+  { name: "日出山城", p: 1, seed: "DAWN-0512", time: 6.5 },
+  { name: "霓虹网格", p: 2, seed: "NEON-2087", time: 22 },
+  { name: "砖巷黄昏", p: 3, seed: "LANE-1908", time: 17.8 },
+  { name: "江风新城", p: 0, seed: "BREEZE-2026", time: 10 },
+  { name: "云上老城", p: 3, seed: "CLOUD-1314", time: 7.2, fog: 1 },
+];
+showcase.forEach((e) => {
+  const btn = document.createElement("button");
+  btn.innerHTML = "<span>" + e.name + "</span><small>" + e.seed + "</small>";
+  btn.title = "打开种子 " + e.seed;
+  btn.onclick = () => {
+    options = { ...presets[e.p], seed: e.seed, time: e.time };
+    index = e.p;
+    fog = !!e.fog;
+    if (innerWidth <= 940) panel.classList.add("folded");
+    render();
+  };
+  $("showcase").append(btn);
 });
 $("reset").onclick = () => preset(index);
 $("generator").onsubmit = (e) => {
