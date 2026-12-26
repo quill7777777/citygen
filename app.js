@@ -15,7 +15,8 @@ const params = new URLSearchParams(location.search || location.hash.slice(1));
 let index = Number(params.get("p")) || 0;
 if (!Number.isInteger(index) || index < 0 || index > 3) index = 0;
 let options = { ...presets[index] },
-  fog = params.get("fog") === "1";
+  fog = params.get("fog") === "1",
+  rain = params.get("rain") === "1";
 options.seed = params.get("seed")?.trim().slice(0, 60) || options.seed;
 for (let [key, , , min, max, step] of [
   ...ranges,
@@ -50,6 +51,8 @@ function url() {
   const data = { p: index, seed: options.seed };
   for (let [key] of [...ranges, ["time"]]) data[key] = options[key];
   if (fog) data.fog = 1;
+  if (rain) data.rain = 1;
+  if (rain) data.rain = 1;
   if (params.get("quality") === "full") data.quality = "full";
   const query = "?" + new URLSearchParams(data);
   try {
@@ -98,8 +101,10 @@ function render() {
     );
   });
   $("mist").classList.toggle("active", fog);
+  $("rain").classList.toggle("active", rain);
   let c = generate({ ...options });
   view.fog = fog;
+  view.rainOn = rain;
   view.setCity(c);
   $("count").textContent = c.buildings.length.toLocaleString("en-US");
   $("km").textContent = c.roadKm.toFixed(1);
@@ -111,6 +116,7 @@ function preset(i) {
   options = { ...presets[i] };
   index = i;
   fog = false;
+  rain = false;
   if (innerWidth <= 940) panel.classList.add("folded");
   render();
 }
@@ -141,6 +147,7 @@ showcase.forEach((e) => {
     options = { ...presets[e.p], seed: e.seed, time: e.time };
     index = e.p;
     fog = !!e.fog;
+    rain = false;
     if (innerWidth <= 940) panel.classList.add("folded");
     render();
   };
@@ -208,15 +215,23 @@ $("time").oninput = () => {
   view.moving = true;
   options.time = +$("time").value;
   fill("time");
-  view.setTime(options.time, fog);
+  view.setTime(options.time, fog, rain);
 };
 $("time").onchange = url;
 $("mist").onclick = () => {
   fog = !fog;
   $("mist").classList.toggle("active", fog);
-  view.setTime(options.time, fog);
+  view.setTime(options.time, fog, rain);
   url();
   tip(fog ? "浓雾已开启" : "已恢复晴空");
+};
+$("rain").onclick = () => {
+  rain = !rain;
+  $("rain").classList.toggle("active", rain);
+  view.rainOn = rain;
+  view.setTime(options.time, fog, rain);
+  url();
+  tip(rain ? "雨效已开启" : "雨停了");
 };
 $("share").onclick = async () => {
   url();

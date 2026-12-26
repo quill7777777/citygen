@@ -463,7 +463,8 @@ em {
 #hour {
   font: bold 15px monospace;
 }
-#dock #mist {
+#dock #mist,
+#dock #rain {
   padding: 0 10px;
 }
 #tips,
@@ -658,7 +659,8 @@ dialog input {
   #clock input {
     width: 100%;
   }
-  #dock #mist {
+  #dock #mist,
+  #dock #rain {
     flex: none;
   }
   #tools {

@@ -167,6 +167,35 @@ export class View {
     copy.frustumCulled = false;
     copy.renderOrder = -10;
     this.dynamic.add(copy);
+    const drops = this.low ? 520 : 1150;
+    this.rainPos = new Float32Array(drops * 6);
+    this.rainSeed = new Float32Array(drops * 3);
+    const rr = rng("rain");
+    for (let i = 0; i < drops; i++) {
+      this.rainSeed[i * 3] = (rr() - 0.5) * 1900;
+      this.rainSeed[i * 3 + 1] = rr() * 720;
+      this.rainSeed[i * 3 + 2] = (rr() - 0.5) * 1900;
+    }
+    const rainGeo = new T.BufferGeometry();
+    rainGeo.setAttribute("position", new T.BufferAttribute(this.rainPos, 3));
+    this.rainMesh = new T.LineSegments(
+      rainGeo,
+      new T.ShaderMaterial({
+        uniforms: U,
+        transparent: true,
+        depthWrite: false,
+        vertexShader: `void main(){gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+        fragmentShader: `uniform sampler2D depth;uniform vec2 resolution;uniform float day;
+void main(){
+ if(gl_FragCoord.z>texture2D(depth,gl_FragCoord.xy/resolution).x)discard;
+ gl_FragColor=vec4(mix(vec3(.55,.68,.85),vec3(.82,.9,.98),day),.42);}`,
+      }),
+    );
+    this.rainMesh.frustumCulled = false;
+    this.rainMesh.visible = false;
+    this.rainOn = false;
+    this.rainClock = 0;
+    this.dynamic.add(this.rainMesh);
     this.resize();
   }
   resize() {
@@ -195,7 +224,7 @@ export class View {
     this.group = makeWorld(city, this.U, this.low);
     this.scene.add(this.group);
     this.setCars(city.o.cars);
-    this.setTime(city.o.time, this.fog);
+    this.setTime(city.o.time, this.fog, this.rainOn);
     this.reset();
   }
   setCars(n) {
@@ -226,7 +255,7 @@ export class View {
       );
     this.cam.lookAt(t);
   }
-  setTime(time, fog = false) {
+  setTime(time, fog = false, rain = false) {
     const U = this.U,
       angle = ((time - 6) / 24) * pi * 2,
       alt = Math.sin(angle);
@@ -246,7 +275,14 @@ export class View {
     U.zenith.value
       .copy(color(0x050b24))
       .lerp(color(0x378ecc).lerp(color(0x4779af), dusk), day);
-    U.haze.value = (fog ? 0.00056 : 0.000242) * (0.79 + 0.21 * day);
+    if (rain) {
+      const grey = color(0x8fa3b5).multiplyScalar(0.35 + 0.65 * day);
+      U.horizon.value.lerp(grey, 0.72);
+      U.zenith.value.lerp(grey.clone().multiplyScalar(0.72), 0.72);
+      U.sunlight.value.multiplyScalar(0.45);
+    }
+    U.haze.value =
+      (fog ? 0.00056 : rain ? 0.00042 : 0.000242) * (0.79 + 0.21 * day);
     const L = this.light;
     L.position.copy(U.sun.value).multiplyScalar(4900);
     L.lookAt(0, 0, 0);
@@ -256,6 +292,26 @@ export class View {
   }
   draw(dt = 0, exporting = false) {
     this.traffic.update(dt);
+    this.rainMesh.visible = !!this.rainOn;
+    if (this.rainOn) {
+      this.rainClock += dt;
+      const c = this.target,
+        fall = (this.rainClock * 640) % 720;
+      for (let i = 0; i < this.rainSeed.length / 3; i++) {
+        const x = c.x + this.rainSeed[i * 3],
+          z = c.z + this.rainSeed[i * 3 + 2];
+        let y = this.rainSeed[i * 3 + 1] - fall;
+        if (y < 0) y += 720;
+        const o = i * 6;
+        this.rainPos[o] = x;
+        this.rainPos[o + 1] = y;
+        this.rainPos[o + 2] = z;
+        this.rainPos[o + 3] = x - 5;
+        this.rainPos[o + 4] = y + 27;
+        this.rainPos[o + 5] = z;
+      }
+      this.rainMesh.geometry.attributes.position.needsUpdate = true;
+    }
     if (this.soft && !exporting) {
       if (this.dirty && this.moving) this.until = performance.now() + 190;
       this.moving = false;
