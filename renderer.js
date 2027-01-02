@@ -196,6 +196,37 @@ void main(){
     this.rainOn = false;
     this.rainClock = 0;
     this.dynamic.add(this.rainMesh);
+    const flakes = this.low ? 700 : 1500;
+    this.snowPos = new Float32Array(flakes * 3);
+    this.snowSeed = new Float32Array(flakes * 3);
+    const sr = rng("snow");
+    for (let i = 0; i < flakes; i++) {
+      this.snowSeed[i * 3] = (sr() - 0.5) * 1900;
+      this.snowSeed[i * 3 + 1] = sr() * 720;
+      this.snowSeed[i * 3 + 2] = (sr() - 0.5) * 1900;
+    }
+    const snowGeo = new T.BufferGeometry();
+    snowGeo.setAttribute("position", new T.BufferAttribute(this.snowPos, 3));
+    this.snowMesh = new T.Points(
+      snowGeo,
+      new T.ShaderMaterial({
+        uniforms: U,
+        transparent: true,
+        depthWrite: false,
+        vertexShader: `void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(5200./-mv.z,1.5,7.);gl_Position=projectionMatrix*mv;}`,
+        fragmentShader: `uniform sampler2D depth;uniform vec2 resolution;uniform float day;
+void main(){
+ if(gl_FragCoord.z>texture2D(depth,gl_FragCoord.xy/resolution).x)discard;
+ float d=length(gl_PointCoord-.5);
+ if(d>.5)discard;
+ gl_FragColor=vec4(mix(vec3(.72,.8,.92),vec3(.97,.99,1.),day),.85*smoothstep(.5,.18,d));}`,
+      }),
+    );
+    this.snowMesh.frustumCulled = false;
+    this.snowMesh.visible = false;
+    this.snowOn = false;
+    this.snowClock = 0;
+    this.dynamic.add(this.snowMesh);
     this.resize();
   }
   resize() {
@@ -224,7 +255,7 @@ void main(){
     this.group = makeWorld(city, this.U, this.low);
     this.scene.add(this.group);
     this.setCars(city.o.cars);
-    this.setTime(city.o.time, this.fog, this.rainOn);
+    this.setTime(city.o.time, this.fog, this.rainOn, this.snowOn);
     this.reset();
   }
   setCars(n) {
@@ -255,7 +286,7 @@ void main(){
       );
     this.cam.lookAt(t);
   }
-  setTime(time, fog = false, rain = false) {
+  setTime(time, fog = false, rain = false, snow = false) {
     const U = this.U,
       angle = ((time - 6) / 24) * pi * 2,
       alt = Math.sin(angle);
@@ -281,8 +312,15 @@ void main(){
       U.zenith.value.lerp(grey.clone().multiplyScalar(0.72), 0.72);
       U.sunlight.value.multiplyScalar(0.45);
     }
+    if (snow) {
+      const pale = color(0xc3d2e0).multiplyScalar(0.4 + 0.6 * day);
+      U.horizon.value.lerp(pale, 0.62);
+      U.zenith.value.lerp(pale.clone().multiplyScalar(0.78), 0.62);
+      U.sunlight.value.multiplyScalar(0.55);
+    }
     U.haze.value =
-      (fog ? 0.00056 : rain ? 0.00042 : 0.000242) * (0.79 + 0.21 * day);
+      (fog ? 0.00056 : rain ? 0.00042 : snow ? 0.00038 : 0.000242) *
+      (0.79 + 0.21 * day);
     const L = this.light;
     L.position.copy(U.sun.value).multiplyScalar(4900);
     L.lookAt(0, 0, 0);
@@ -311,6 +349,22 @@ void main(){
         this.rainPos[o + 5] = z;
       }
       this.rainMesh.geometry.attributes.position.needsUpdate = true;
+    }
+    this.snowMesh.visible = !!this.snowOn;
+    if (this.snowOn) {
+      this.snowClock += dt;
+      const c = this.target,
+        fall = (this.snowClock * 58) % 720;
+      for (let i = 0; i < this.snowSeed.length / 3; i++) {
+        let y = this.snowSeed[i * 3 + 1] - fall;
+        if (y < 0) y += 720;
+        const o = i * 3,
+          sway = Math.sin(this.snowClock * 0.9 + i * 1.7) * 14;
+        this.snowPos[o] = c.x + this.snowSeed[o] + sway;
+        this.snowPos[o + 1] = y;
+        this.snowPos[o + 2] = c.z + this.snowSeed[o + 2] + sway * 0.6;
+      }
+      this.snowMesh.geometry.attributes.position.needsUpdate = true;
     }
     if (this.soft && !exporting) {
       if (this.dirty && this.moving) this.until = performance.now() + 190;

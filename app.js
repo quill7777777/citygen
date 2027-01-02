@@ -16,7 +16,9 @@ let index = Number(params.get("p")) || 0;
 if (!Number.isInteger(index) || index < 0 || index > 3) index = 0;
 let options = { ...presets[index] },
   fog = params.get("fog") === "1",
-  rain = params.get("rain") === "1";
+  rain = params.get("rain") === "1",
+  snow = params.get("snow") === "1";
+if (snow) rain = false;
 options.seed = params.get("seed")?.trim().slice(0, 60) || options.seed;
 for (let [key, , , min, max, step] of [
   ...ranges,
@@ -52,7 +54,7 @@ function url() {
   for (let [key] of [...ranges, ["time"]]) data[key] = options[key];
   if (fog) data.fog = 1;
   if (rain) data.rain = 1;
-  if (rain) data.rain = 1;
+  if (snow) data.snow = 1;
   if (params.get("quality") === "full") data.quality = "full";
   const query = "?" + new URLSearchParams(data);
   try {
@@ -97,14 +99,16 @@ function render() {
     const e = showcase[i];
     el.classList.toggle(
       "active",
-      e.p === index && e.seed === options.seed && e.time === options.time && !!e.fog === fog,
+      e.p === index && e.seed === options.seed && e.time === options.time && !!e.fog === fog && !!e.snow === snow,
     );
   });
   $("mist").classList.toggle("active", fog);
   $("rain").classList.toggle("active", rain);
+  $("snow").classList.toggle("active", snow);
   let c = generate({ ...options });
   view.fog = fog;
   view.rainOn = rain;
+  view.snowOn = snow;
   view.setCity(c);
   $("count").textContent = c.buildings.length.toLocaleString("en-US");
   $("km").textContent = c.roadKm.toFixed(1);
@@ -117,6 +121,7 @@ function preset(i) {
   index = i;
   fog = false;
   rain = false;
+  snow = false;
   if (innerWidth <= 940) panel.classList.add("folded");
   render();
 }
@@ -138,6 +143,7 @@ const showcase = [
   { name: "砖巷黄昏", p: 3, seed: "LANE-1908", time: 17.8 },
   { name: "江风新城", p: 0, seed: "BREEZE-2026", time: 10 },
   { name: "云上老城", p: 3, seed: "CLOUD-1314", time: 7.2, fog: 1 },
+  { name: "雪落滨江", p: 0, seed: "SNOW-0102", time: 16.4, snow: 1 },
 ];
 showcase.forEach((e) => {
   const btn = document.createElement("button");
@@ -148,6 +154,7 @@ showcase.forEach((e) => {
     index = e.p;
     fog = !!e.fog;
     rain = false;
+    snow = !!e.snow;
     if (innerWidth <= 940) panel.classList.add("folded");
     render();
   };
@@ -215,23 +222,37 @@ $("time").oninput = () => {
   view.moving = true;
   options.time = +$("time").value;
   fill("time");
-  view.setTime(options.time, fog, rain);
+  view.setTime(options.time, fog, rain, snow);
 };
 $("time").onchange = url;
 $("mist").onclick = () => {
   fog = !fog;
   $("mist").classList.toggle("active", fog);
-  view.setTime(options.time, fog, rain);
+  view.setTime(options.time, fog, rain, snow);
   url();
   tip(fog ? "浓雾已开启" : "已恢复晴空");
 };
 $("rain").onclick = () => {
   rain = !rain;
+  if (rain) snow = false;
   $("rain").classList.toggle("active", rain);
+  $("snow").classList.toggle("active", snow);
   view.rainOn = rain;
-  view.setTime(options.time, fog, rain);
+  view.snowOn = snow;
+  view.setTime(options.time, fog, rain, snow);
   url();
   tip(rain ? "雨效已开启" : "雨停了");
+};
+$("snow").onclick = () => {
+  snow = !snow;
+  if (snow) rain = false;
+  $("snow").classList.toggle("active", snow);
+  $("rain").classList.toggle("active", rain);
+  view.snowOn = snow;
+  view.rainOn = rain;
+  view.setTime(options.time, fog, rain, snow);
+  url();
+  tip(snow ? "雪效已开启" : "雪停了");
 };
 $("share").onclick = async () => {
   url();

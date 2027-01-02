@@ -464,7 +464,8 @@ em {
   font: bold 15px monospace;
 }
 #dock #mist,
-#dock #rain {
+#dock #rain,
+#dock #snow {
   padding: 0 10px;
 }
 #tips,
@@ -660,7 +661,8 @@ dialog input {
     width: 100%;
   }
   #dock #mist,
-  #dock #rain {
+  #dock #rain,
+  #dock #snow {
     flex: none;
   }
   #tools {
